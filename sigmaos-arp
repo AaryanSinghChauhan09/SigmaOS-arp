@@ -81,7 +81,6 @@ for a in "$@"; do [[ "$a" == --yes ]] && ASSUME_YES=1; done
 
 case "${1:-show}" in
     ""|show|ipv4|ipv6|dev|reachable)
-        [[ "${1:-}" == "dev" ]] && shift
         cmd_show "$@" ;;
     flush) shift; cmd_flush "$@" ;;
     -h|--help|help) usage; exit 0 ;;

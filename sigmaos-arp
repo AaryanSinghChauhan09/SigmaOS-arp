@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# sigmaos-arp — neighbor/ARP table inspector for SigmaOS.
+# Wraps `ip neigh` with readable formatting: IP, MAC, state, device.
+# Inspired by `arp -a`, `ip neigh show`, and Wireshark endpoint views.
+#
+# Commands:
+#   sigmaos-arp               All neighbors (IPv4+IPv6)
+#   sigmaos-arp ipv4|ipv6     Filter by family
+#   sigmaos-arp dev IFACE     Neighbors on one interface
+#   sigmaos-arp reachable     Only REACHABLE/STALE/DELAY entries
+#   sigmaos-arp flush IFACE   Flush neighbor cache on IFACE (sudo, --yes)
+#   -h, --help                Show this help
+#
+# Exit code: 0 ok, 1 usage, 2 iproute2 missing.
+
+set -u
+PROG="sigmaos-arp"
+IP="${SIGMAOS_IP:-ip}"
+SUDO="${SIGMAOS_SUDO:-sudo}"
+ASSUME_YES=0
+
+usage() {
+    cat <<EOF
+Usage: $PROG [command] [args] [--yes]
+
+  (none)            All neighbors
+  ipv4|ipv6         Filter family
+  dev IFACE         Filter interface
+  reachable         Only live-ish states (REACHABLE/STALE/DELAY/PROBE)
+  flush IFACE       Flush neighbor cache (--yes required)
+  -h, --help        Show this help
+EOF
+}
+
+have_ip() {
+    command -v "$IP" >/dev/null 2>&1 || {
+        echo "$PROG: iproute2 not installed (sudo pacman -S iproute2)" >&2; return 2; }
+}
+
+fmt() {
+    "$IP" neigh show "$@" 2>/dev/null | awk '{
+        ip=$1; dev=$3; mac=$5; state=$NF
+        gsub(/dev/,"",dev); gsub(/lladdr/,"",mac); gsub(/state/,"",state)
+        gsub(/^[ \t]+|[ \t]+$/, "", ip); gsub(/^[ \t]+|[ \t]+$/, "", dev)
+        gsub(/^[ \t]+|[ \t]+$/, "", mac); gsub(/^[ \t]+|[ \t]+$/, "", state)
+        printf "%-40s %-18s %-8s %s\n", ip, mac, dev, state
+    }'
+}
+
+cmd_show() {
+    have_ip || return 2
+    local fam="" dev="" live=0
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            ipv4|ipv6) fam="$1" ;;
+            dev) shift; dev="$1" ;;
+            reachable) live=1 ;;
+        esac; shift
+    done
+    echo "IP                                       MAC                DEV      STATE"
+    local args=()
+    [[ -n "$fam" ]] && args+=("-$fam")
+    [[ -n "$dev" ]] && args+=("dev" "$dev")
+    if (( live )); then
+        fmt "${args[@]}" | grep -E 'REACHABLE|STALE|DELAY|PROBE'
+    else
+        fmt "${args[@]}"
+    fi
+}
+
+cmd_flush() {
+    have_ip || return 2
+    (( ASSUME_YES )) || { echo "$PROG: flush requires --yes" >&2; return 1; }
+    local dev="${1:-}"
+    [[ -n "$dev" ]] || { echo "Usage: $PROG flush IFACE --yes" >&2; return 1; }
+    $SUDO "$IP" neigh flush dev "$dev" && echo "flushed: $dev"
+}
+
+# parse --yes anywhere
+for a in "$@"; do [[ "$a" == --yes ]] && ASSUME_YES=1; done
+
+case "${1:-show}" in
+    ""|show|ipv4|ipv6|dev|reachable)
+        [[ "${1:-}" == "dev" ]] && shift
+        cmd_show "$@" ;;
+    flush) shift; cmd_flush "$@" ;;
+    -h|--help|help) usage; exit 0 ;;
+    *) echo "$PROG: unknown command: $1" >&2; usage >&2; exit 1 ;;
+esac

@@ -38,8 +38,9 @@ have_ip() {
         echo "$PROG: iproute2 not installed (sudo pacman -S iproute2)" >&2; return 2; }
 }
 
-fmt() {
-    "$IP" neigh show "$@" 2>/dev/null | awk '{
+fmt() { # [family-flag] [neigh args...]
+    local famflag="${1:-}"; shift
+    "$IP" $famflag neigh show "$@" 2>/dev/null | awk '{
         ip=$1; dev=$3; mac=$5; state=$NF
         gsub(/dev/,"",dev); gsub(/lladdr/,"",mac); gsub(/state/,"",state)
         gsub(/^[ \t]+|[ \t]+$/, "", ip); gsub(/^[ \t]+|[ \t]+$/, "", dev)
@@ -59,18 +60,19 @@ cmd_show() {
         esac; shift
     done
     echo "IP                                       MAC                DEV      STATE"
-    local args=()
-    [[ -n "$fam" ]] && args+=("-$fam")
+    local famflag="" args=()
+    [[ -n "$fam" ]] && famflag="-$fam"
     [[ -n "$dev" ]] && args+=("dev" "$dev")
     if (( live )); then
-        fmt "${args[@]}" | grep -E 'REACHABLE|STALE|DELAY|PROBE'
+        fmt "$famflag" "${args[@]}" | grep -E 'REACHABLE|STALE|DELAY|PROBE'
     else
-        fmt "${args[@]}"
+        fmt "$famflag" "${args[@]}"
     fi
 }
 
-json_fmt() {
-    "$IP" neigh show "$@" 2>/dev/null | awk '{
+json_fmt() { # [family-flag] [neigh args...]
+    local famflag="${1:-}"; shift
+    "$IP" $famflag neigh show "$@" 2>/dev/null | awk '{
         ip=$1; dev=""; mac=""; state=""
         for(i=2;i<=NF;i++){
             if($i=="dev") dev=$(i+1)
@@ -91,14 +93,14 @@ cmd_json() {
             reachable) live=1 ;;
         esac; shift
     done
-    local args=()
-    [[ -n "$fam" ]] && args+=("-$fam")
+    local famflag="" args=()
+    [[ -n "$fam" ]] && famflag="-$fam"
     [[ -n "$dev" ]] && args+=("dev" "$dev")
     echo "["
     if (( live )); then
-        json_fmt "${args[@]}" | grep -E 'REACHABLE|STALE|DELAY|PROBE' | sed '$!s/$/,/'
+        json_fmt "$famflag" "${args[@]}" | grep -E 'REACHABLE|STALE|DELAY|PROBE' | sed '$!s/$/,/'
     else
-        json_fmt "${args[@]}" | sed '$!s/$/,/'
+        json_fmt "$famflag" "${args[@]}" | sed '$!s/$/,/'
     fi
     echo "]"
 }

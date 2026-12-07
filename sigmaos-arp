@@ -28,6 +28,7 @@ Usage: $PROG [command] [args] [--yes]
   dev IFACE         Filter interface
   reachable         Only live-ish states (REACHABLE/STALE/DELAY/PROBE)
   flush IFACE       Flush neighbor cache (--yes required)
+  json [FILTERS]    JSON array of neighbors (ipv4|ipv6|dev|reachable ok)
   -h, --help        Show this help
 EOF
 }
@@ -53,7 +54,7 @@ cmd_show() {
     while [[ $# -gt 0 ]]; do
         case "$1" in
             ipv4|ipv6) fam="$1" ;;
-            dev) shift; dev="$1" ;;
+            dev) dev="${2:-}"; shift ;;
             reachable) live=1 ;;
         esac; shift
     done
@@ -66,6 +67,40 @@ cmd_show() {
     else
         fmt "${args[@]}"
     fi
+}
+
+json_fmt() {
+    "$IP" neigh show "$@" 2>/dev/null | awk '{
+        ip=$1; dev=""; mac=""; state=""
+        for(i=2;i<=NF;i++){
+            if($i=="dev") dev=$(i+1)
+            else if($i=="lladdr") mac=$(i+1)
+            else if($i ~ /^[A-Z]+$/) state=$i
+        }
+        printf "{\"ip\":\"%s\",\"mac\":\"%s\",\"dev\":\"%s\",\"state\":\"%s\"}\n", ip, mac, dev, state
+    }'
+}
+
+cmd_json() {
+    have_ip || return 2
+    local fam="" dev="" live=0
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            ipv4|ipv6) fam="$1" ;;
+            dev) dev="${2:-}"; shift ;;
+            reachable) live=1 ;;
+        esac; shift
+    done
+    local args=()
+    [[ -n "$fam" ]] && args+=("-$fam")
+    [[ -n "$dev" ]] && args+=("dev" "$dev")
+    echo "["
+    if (( live )); then
+        json_fmt "${args[@]}" | grep -E 'REACHABLE|STALE|DELAY|PROBE' | sed '$!s/$/,/'
+    else
+        json_fmt "${args[@]}" | sed '$!s/$/,/'
+    fi
+    echo "]"
 }
 
 cmd_flush() {
@@ -83,6 +118,7 @@ case "${1:-show}" in
     ""|show|ipv4|ipv6|dev|reachable)
         cmd_show "$@" ;;
     flush) shift; cmd_flush "$@" ;;
+    json|--json) shift; cmd_json "$@" ;;
     -h|--help|help) usage; exit 0 ;;
     *) echo "$PROG: unknown command: $1" >&2; usage >&2; exit 1 ;;
 esac

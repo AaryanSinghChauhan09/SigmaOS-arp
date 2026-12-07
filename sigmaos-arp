@@ -61,7 +61,7 @@ cmd_show() {
     done
     echo "IP                                       MAC                DEV      STATE"
     local famflag="" args=()
-    [[ -n "$fam" ]] && famflag="-$fam"
+    [[ -n "$fam" ]] && famflag="-${fam#ipv}"
     [[ -n "$dev" ]] && args+=("dev" "$dev")
     if (( live )); then
         fmt "$famflag" "${args[@]}" | grep -E 'REACHABLE|STALE|DELAY|PROBE'
@@ -94,7 +94,7 @@ cmd_json() {
         esac; shift
     done
     local famflag="" args=()
-    [[ -n "$fam" ]] && famflag="-$fam"
+    [[ -n "$fam" ]] && famflag="-${fam#ipv}"
     [[ -n "$dev" ]] && args+=("dev" "$dev")
     echo "["
     if (( live )); then

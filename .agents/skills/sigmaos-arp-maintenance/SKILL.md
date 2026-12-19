@@ -1,6 +1,6 @@
 ---
 name: sigmaos-arp-maintenance
-description: Maintain SigmaOS-arp (sigmaos): Neighbor table inspector — ip neigh with filters.
+description: "Maintain SigmaOS-arp (sigmaos): Neighbor table inspector — ip neigh with filters."
 ---
 
 # SigmaOS-arp Maintenance & Parity Skill

@@ -4,7 +4,7 @@ Neighbor table inspector — ip neigh with filters.
 
 ## Overview
 
-`SigmaOS-arp` is a SigmaOS component repository. It follows the fleet-wide
+`SigmaOS-arp` — Neighbor table inspector — ip neigh with filters. It follows the fleet-wide
 engineering principles: single responsibility, fail-fast errors, secure
 defaults, tested code, and SigmaOS identity only.
 

@@ -2,7 +2,7 @@
 
 - **Description:** Neighbor table inspector — ip neigh with filters.
 - **Kind:** system_tool
-- **Language:** Shell · **Maturity:** Stable
+- **Language:** shell · **Maturity:** Stable
 - **Implementation:** shell tool(s): `sigmaos-arp`
 - **Tests:** `tests/` present
 - **Provides:** `networking`

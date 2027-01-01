@@ -71,7 +71,7 @@ Maintainer: SigmaOS Contributors <sigmaos@users.noreply.github.com>
 Section: utils
 Priority: optional
 Description: Neighbor table inspector — ip neigh with filters
- Neighbor table inspector — ip neigh with filters
+ SigmaOS component: Neighbor table inspector — ip neigh with filters
 CTL
 
 PKG_DESC="$(sed -n 's/^Description: //p' "${STAGE}/DEBIAN/control" | head -1)"

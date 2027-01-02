@@ -2,6 +2,7 @@
 
 - [Home](Home.md)
 - [arp_Wiki](arp_Wiki.md) — SigmaOS-arp Component Wiki
+- [Development-Plan](Development-Plan.md) — SigmaOS-arp — Development Plan
 
 ## Fleet
 
